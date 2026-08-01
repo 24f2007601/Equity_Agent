@@ -1,0 +1,41 @@
+# Byte-compiled / Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Temporary Files & Downloaded PDF Reports
+temp/*
+!temp/.gitkeep
+*.pdf
+
+# Internal Documentation & Agent Folders
+.antigravity/
+
+# IDEs and Code Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+ehthumbs.db
+Thumbs.db
+
+# Log Files
+*.log
