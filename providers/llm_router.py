@@ -8,7 +8,7 @@ from .ollama_provider import generate_report as generate_ollama_report
 
 logger = logging.getLogger(__name__)
 
-ProviderCallable = Callable[[str], str]
+ProviderCallable = Callable[[str, Optional[str]], str]
 KNOWN_PROVIDERS = {
     "gemini": ("Gemini", generate_gemini_report),
     "ollama": ("Ollama", generate_ollama_report),
@@ -22,6 +22,7 @@ DEFAULT_PROVIDER_CHAIN: List[Tuple[str, ProviderCallable]] = [
 
 def generate_report(
     prompt: str,
+    api_key: Optional[str] = None,
     providers: Optional[List[Tuple[str, ProviderCallable]]] = None,
 ) -> str:
   """Generate a report by executing an extensible fallback chain of providers.
@@ -31,6 +32,7 @@ def generate_report(
 
   Args:
       prompt: The input prompt string for generation.
+      api_key: Optional Google AI Studio API Key passed down to providers.
       providers: Optional custom ordered list of (name, provider_fn) tuples.
 
   Returns:
@@ -45,7 +47,7 @@ def generate_report(
   for provider_name, provider_fn in chain:
     try:
       logger.info("Attempting report generation via provider: %s", provider_name)
-      report_text = provider_fn(prompt)
+      report_text = provider_fn(prompt, api_key)
       if report_text and report_text.strip():
         logger.info(
             "Report successfully generated via provider: %s", provider_name

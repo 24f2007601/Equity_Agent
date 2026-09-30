@@ -1,10 +1,7 @@
-"""Streamlit Web Application for Indian Equity Research Agent."""
+"""Streamlit web application interface for Indian Equity Research Agent."""
 
-import os
 import streamlit as st
-from llm_router import generate_report
-from services.data_fetcher import fetch_financial_metrics
-from services.scraper import auto_download_annual_report
+from services.research_service import execute_research_pipeline
 from utils.logger import logger
 
 
@@ -17,17 +14,16 @@ def run_app() -> None:
   st.title("🇮🇳 AI-Powered Indian Equity Research Agent")
   st.markdown(
       "Enter an Indian stock name (NSE/BSE). The agent will fetch live market"
-      " data, find the latest Annual Report, and generate an institutional"
-      " research report using **Gemini 1.5 Flash**."
+      " data, retrieve recent financial reports, and generate an institutional"
+      " research report using **Gemini** with local **Ollama** fallback."
   )
 
   st.sidebar.header("Configuration")
   api_key_input = st.sidebar.text_input(
       "Google AI Studio API Key (Optional)",
       type="password",
-      help="Optional. Leave empty to use local Ollama (qwen2.5:3b) fallback.",
+      help="Optional. If omitted, uses server environment key or local Ollama fallback.",
   )
-
 
   stock_input = st.text_input(
       "Enter Stock Name:",
@@ -35,56 +31,30 @@ def run_app() -> None:
   )
 
   if st.button("Generate Research Report", type="primary"):
-    _process_report_generation(api_key_input, stock_input)
+    _handle_report_generation(api_key_input, stock_input)
 
 
-def _process_report_generation(api_key: str, stock_name: str) -> None:
-  """Validate inputs, run research pipeline, and display report."""
-  if not stock_name or not stock_name.strip():
-    st.error("Please enter a stock name.")
+def _handle_report_generation(api_key_input: str, stock_input: str) -> None:
+  """Handle report generation request from user button click."""
+  if not stock_input or not stock_input.strip():
+    st.error("Input Error: Please enter a valid stock name.")
     return
 
-  if api_key and api_key.strip():
-    os.environ["GEMINI_API_KEY"] = api_key.strip()
+  api_key = api_key_input.strip() if api_key_input and api_key_input.strip() else None
 
-
-
-  doc_source = None
   try:
-    with st.spinner(
-        f"🔄 Fetching data and generating report for {stock_name}..."
-    ):
-      st.info(f"📊 Step 1: Fetching live market metrics for {stock_name}...")
-      metrics = fetch_financial_metrics(stock_name)
-
-      st.info(
-          "🔍 Step 2: Searching & downloading Annual Report PDF / web"
-          " insights..."
-      )
-      doc_source = auto_download_annual_report(stock_name)
-
-      st.info("🤖 Step 3: Generating research report via LLM Router...")
-      prompt = (
-          f"Generate an equity research report for stock: {stock_name}\n\n"
-          f"Live Market Metrics:\n{metrics}\n\n"
-          f"Annual Report / Financial Context:\n{doc_source}"
-      )
-      report_text = generate_report(prompt)
+    with st.spinner(f"🔄 Conducting institutional equity research for '{stock_input.strip()}'..."):
+      report_markdown = execute_research_pipeline(stock_input, api_key=api_key)
 
     st.success("✅ Report Generated Successfully!")
     st.markdown("---")
-    st.markdown(report_text)
+    st.markdown(report_markdown)
 
+  except ValueError as val_err:
+    st.error(f"Validation Error: {val_err}")
   except Exception as err:
-    logger.error("Pipeline execution error for stock %s: %s", stock_name, err)
+    logger.error("Pipeline execution error for '%s': %s", stock_input, err)
     st.error(f"Pipeline Execution Error: {err}")
-  finally:
-    if doc_source and doc_source.endswith(".pdf") and os.path.exists(doc_source):
-      try:
-        os.remove(doc_source)
-        logger.info("PDF deleted")
-      except Exception as cleanup_err:
-        logger.error("Failed to delete PDF %s: %s", doc_source, cleanup_err)
 
 
 if __name__ == "__main__":

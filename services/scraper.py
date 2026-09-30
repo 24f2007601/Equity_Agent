@@ -1,10 +1,12 @@
 """Module for searching and scraping financial documents and web insights."""
 
 import os
+from typing import Any, Dict, List
 from duckduckgo_search import DDGS
 import requests
 from config import TIMEOUT
 from utils.logger import logger
+from utils.validators import sanitize_filename, validate_stock_name
 
 USER_AGENT_HEADER = {"User-Agent": "Mozilla/5.0"}
 MAX_SEARCH_RESULTS = 5
@@ -22,12 +24,14 @@ def auto_download_annual_report(company_name: str) -> str:
   Returns:
       Downloaded PDF file path string or text snippets fallback string.
   """
-  if not company_name or not company_name.strip():
-    return "No company name provided for report searching."
+  try:
+    clean_company = validate_stock_name(company_name)
+  except ValueError as val_err:
+    return f"Error: {val_err}"
 
-  clean_company = company_name.strip()
+  safe_name = sanitize_filename(clean_company)
   os.makedirs(TEMP_DIR, exist_ok=True)
-  pdf_filename = os.path.join(TEMP_DIR, f"{clean_company}_annual_report.pdf")
+  pdf_filename = os.path.join(TEMP_DIR, f"{safe_name}_annual_report.pdf")
   query = (
       f"{clean_company} annual report filetype:pdf "
       "site:screener.in OR site:bseindia.com OR site:nseindia.com"
@@ -43,34 +47,14 @@ def auto_download_annual_report(company_name: str) -> str:
             )
         )
 
-    pdf_url = None
-    for result in results:
-      href = result.get("href", "")
-      if href.lower().endswith(".pdf"):
-        pdf_url = href
-        break
-
+    pdf_url = _extract_pdf_url(results)
     if pdf_url:
-      response = requests.get(
-          pdf_url,
-          stream=True,
-          headers=USER_AGENT_HEADER,
-          timeout=REQUEST_TIMEOUT_SECONDS,
-      )
-      if response.status_code == 200:
-        with open(pdf_filename, "wb") as pdf_file:
-          for chunk in response.iter_content(chunk_size=CHUNK_SIZE_BYTES):
-            pdf_file.write(chunk)
+      download_success = _download_pdf_file(pdf_url, pdf_filename)
+      if download_success:
         logger.info("PDF downloaded")
         return pdf_filename
 
-    # Fallback to text snippets if direct PDF is not found or download fails
-    snippets = [
-        f"Title: {r.get('title', '')}\nSummary: {r.get('body', '')}\nURL:"
-        f" {r.get('href', '')}"
-        for r in results
-        if r.get("body")
-    ]
+    snippets = _extract_snippets(results)
     if snippets:
       return "\n\n".join(snippets)
 
@@ -79,3 +63,42 @@ def auto_download_annual_report(company_name: str) -> str:
   except Exception as err:
     logger.error("Scraper failed for company %s: %s", clean_company, err)
     return f"Error searching annual report for '{clean_company}': {str(err)}"
+
+
+def _extract_pdf_url(results: List[Dict[str, Any]]) -> str:
+  """Find the first direct PDF URL in search results."""
+  for result in results:
+    href = result.get("href", "")
+    if href.lower().endswith(".pdf"):
+      return href
+  return ""
+
+
+def _download_pdf_file(url: str, output_path: str) -> bool:
+  """Stream and download remote PDF file."""
+  try:
+    response = requests.get(
+        url,
+        stream=True,
+        headers=USER_AGENT_HEADER,
+        timeout=REQUEST_TIMEOUT_SECONDS,
+    )
+    if response.status_code == 200:
+      with open(output_path, "wb") as pdf_file:
+        for chunk in response.iter_content(chunk_size=CHUNK_SIZE_BYTES):
+          pdf_file.write(chunk)
+      return True
+    return False
+  except Exception as dl_err:
+    logger.warning("PDF download failed for %s: %s", url, dl_err)
+    return False
+
+
+def _extract_snippets(results: List[Dict[str, Any]]) -> List[str]:
+  """Extract web text snippets from search results."""
+  return [
+      f"Title: {r.get('title', '')}\nSummary: {r.get('body', '')}\nURL:"
+      f" {r.get('href', '')}"
+      for r in results
+      if r.get("body")
+  ]

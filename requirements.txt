@@ -1,16 +1,16 @@
-# Production Dependencies for Indian Equity Research Agent
+# Production Dependencies for Indian Equity Research Agent (Pinned Versions)
 
 # Web Application Framework
-streamlit>=1.30.0
+streamlit==1.60.0
 
 # Financial Data & Exchange API
-yfinance>=0.2.35
+yfinance==1.5.2
 
 # AI / LLM SDKs & Providers
-google-genai>=0.1.0
-ollama>=0.1.6
+google-genai==2.16.0
+ollama==0.6.2
 
 # Web Scraping & Document Retrieval
-duckduckgo-search>=4.2.0
-beautifulsoup4>=4.12.0
-requests>=2.31.0
+duckduckgo-search==8.1.1
+beautifulsoup4==4.15.0
+requests==2.34.2
