@@ -1,12 +1,25 @@
 import Link from "next/link";
-import { CandlestickChart } from "lucide-react";
+import { CandlestickChart, SlidersHorizontal } from "lucide-react";
 import type { MetaResponse } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
-export function Header({ meta }: { meta: MetaResponse | null }) {
+interface HeaderProps {
+  meta: MetaResponse | null;
+  settingsOpen?: boolean;
+  onToggleSettings?: () => void;
+  hasCustomKey?: boolean;
+}
+
+export function Header({
+  meta,
+  settingsOpen = false,
+  onToggleSettings,
+  hasCustomKey = false,
+}: HeaderProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-border-subtle bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-border-subtle bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">
           <span className="flex size-7 items-center justify-center rounded-md bg-accent-dim text-accent">
             <CandlestickChart className="size-4" />
           </span>
@@ -15,17 +28,30 @@ export function Header({ meta }: { meta: MetaResponse | null }) {
             NSE / BSE
           </span>
         </Link>
-        <nav className="flex items-center gap-4 text-xs text-muted">
-          {meta && (
-            <span className="hidden items-center gap-1.5 md:flex">
-              <span className="size-1.5 rounded-full bg-accent" />
-              {meta.primary_provider} / {meta.fallback_provider} fallback
-            </span>
+        <div className="flex items-center gap-3 text-xs text-muted">
+          <span className="hidden items-center gap-1.5 sm:flex">
+            <span className={cn("size-1.5 rounded-full", meta ? "bg-accent" : "bg-danger")} />
+            {meta ? `${meta.primary_provider} · ${meta.fallback_provider} fallback` : "API offline"}
+          </span>
+          {onToggleSettings && (
+            <button
+              type="button"
+              onClick={onToggleSettings}
+              aria-expanded={settingsOpen}
+              aria-controls="config-panel"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
+                settingsOpen
+                  ? "border-accent/50 bg-accent-dim/40 text-foreground"
+                  : "border-border-subtle bg-surface text-muted hover:text-foreground",
+              )}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span>Settings</span>
+              {hasCustomKey && <span className="size-1.5 rounded-full bg-accent" title="Custom API key set" />}
+            </button>
           )}
-          <Link href="#config" className="hover:text-foreground">
-            Config
-          </Link>
-        </nav>
+        </div>
       </div>
     </header>
   );

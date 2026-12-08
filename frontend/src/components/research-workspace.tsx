@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { SectionCard } from "@/components/section-card";
 import { Markdown } from "@/components/markdown";
 import { MetricSkeleton, Skeleton } from "@/components/skeletons";
+import { Header } from "@/components/header";
 import { SearchBar } from "@/components/search-bar";
 import { ConfigPanel } from "@/components/config-panel";
 
@@ -31,6 +32,7 @@ export function ResearchWorkspace({ meta }: { meta: MetaResponse | null }) {
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const sections = useMemo(() => (markdown ? parseSections(markdown) : []), [markdown]);
@@ -95,29 +97,40 @@ export function ResearchWorkspace({ meta }: { meta: MetaResponse | null }) {
   }
 
   return (
-    <div className="space-y-8">
-      <header className="max-w-2xl">
-        <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 py-1 text-[11px] uppercase tracking-widest text-muted">
-          <span className={cn("size-1.5 rounded-full", meta ? "bg-accent" : "bg-danger")} />
-          {meta ? `${meta.primary_provider} live` : "API offline"}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Institutional research, <span className="text-accent">on demand</span>.
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          Enter an NSE/BSE company. The agent pulls live market data, retrieves the latest
-          annual report context, and writes a four-section research memo.
-        </p>
-      </header>
+    <>
+      <Header
+        meta={meta}
+        settingsOpen={settingsOpen}
+        onToggleSettings={() => setSettingsOpen((prev) => !prev)}
+        hasCustomKey={Boolean(apiKey.trim())}
+      />
+      <main id="main-content" className="flex-1">
+        <div className="mx-auto max-w-6xl space-y-6 px-6 pb-20 pt-8">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Equity Research Terminal
+            </h1>
+            <p className="text-sm text-muted">
+              Live NSE/BSE market data &amp; annual report synthesis in four structured sections.
+            </p>
+          </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <SearchBar
-          value={stock}
-          onChange={setStock}
-          onSubmit={() => void generate()}
-          running={running}
-        />
-        <ConfigPanel apiKey={apiKey} onApiKeyChange={setApiKey} meta={meta} />
+          {settingsOpen && (
+            <ConfigPanel
+              apiKey={apiKey}
+              onApiKeyChange={setApiKey}
+              meta={meta}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+
+          <SearchBar
+            value={stock}
+            onChange={setStock}
+            onSubmit={() => void generate()}
+            onStop={reset}
+            running={running}
+          />
       </div>
 
       {error && (

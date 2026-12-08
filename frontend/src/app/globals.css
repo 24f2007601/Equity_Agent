@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --background: #07090c;
   --surface: #0e1218;
   --surface-2: #131922;
@@ -65,4 +66,15 @@ body {
   transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
   animation: shimmer 1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after {
+    animation: none;
+  }
+}
+
+::selection {
+  background: rgba(45, 212, 167, 0.25);
+  color: var(--foreground);
 }

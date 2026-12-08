@@ -10,9 +10,12 @@ export interface MetaResponse {
   ollama_model: string;
 }
 
+const SERVER_API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
+
 export async function fetchMeta(): Promise<MetaResponse | null> {
+  const url = typeof window === "undefined" ? `${SERVER_API_ORIGIN}/meta` : "/api/meta";
   try {
-    const res = await fetch("/api/meta", { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) return null;
     return (await res.json()) as MetaResponse;
   } catch {
