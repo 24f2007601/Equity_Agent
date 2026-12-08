@@ -11,6 +11,7 @@ from utils.validators import sanitize_filename, validate_stock_name
 USER_AGENT_HEADER = {"User-Agent": "Mozilla/5.0"}
 MAX_SEARCH_RESULTS = 5
 CHUNK_SIZE_BYTES = 8192
+MAX_PDF_BYTES = 25 * 1024 * 1024
 REQUEST_TIMEOUT_SECONDS = TIMEOUT
 TEMP_DIR = "temp"
 
@@ -66,16 +67,17 @@ def auto_download_annual_report(company_name: str) -> str:
 
 
 def _extract_pdf_url(results: List[Dict[str, Any]]) -> str:
-  """Find the first direct PDF URL in search results."""
+  """Find the first direct HTTPS PDF URL in search results."""
   for result in results:
     href = result.get("href", "")
-    if href.lower().endswith(".pdf"):
+    lower = href.lower()
+    if lower.startswith("https://") and lower.endswith(".pdf"):
       return href
   return ""
 
 
 def _download_pdf_file(url: str, output_path: str) -> bool:
-  """Stream and download remote PDF file."""
+  """Stream and download remote PDF file up to MAX_PDF_BYTES."""
   try:
     response = requests.get(
         url,
@@ -83,12 +85,19 @@ def _download_pdf_file(url: str, output_path: str) -> bool:
         headers=USER_AGENT_HEADER,
         timeout=REQUEST_TIMEOUT_SECONDS,
     )
-    if response.status_code == 200:
-      with open(output_path, "wb") as pdf_file:
-        for chunk in response.iter_content(chunk_size=CHUNK_SIZE_BYTES):
-          pdf_file.write(chunk)
-      return True
-    return False
+    if response.status_code != 200:
+      return False
+    downloaded = 0
+    with open(output_path, "wb") as pdf_file:
+      for chunk in response.iter_content(chunk_size=CHUNK_SIZE_BYTES):
+        downloaded += len(chunk)
+        if downloaded > MAX_PDF_BYTES:
+          logger.warning("PDF exceeds %d bytes limit for %s", MAX_PDF_BYTES, url)
+          pdf_file.close()
+          os.remove(output_path)
+          return False
+        pdf_file.write(chunk)
+    return True
   except Exception as dl_err:
     logger.warning("PDF download failed for %s: %s", url, dl_err)
     return False

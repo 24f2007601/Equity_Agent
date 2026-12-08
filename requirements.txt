@@ -1,8 +1,5 @@
 # Production Dependencies for Indian Equity Research Agent (Pinned Versions)
 
-# Web Application Framework
-streamlit==1.60.0
-
 # Financial Data & Exchange API
 yfinance==1.5.2
 
